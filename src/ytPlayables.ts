@@ -179,9 +179,20 @@ class YouTubePlayablesBridge {
   public onAudioEnabledChange(callback: (isAudioEnabled: boolean) => void): () => void {
     try {
       if (typeof ytgame !== 'undefined' && typeof ytgame.system?.onAudioEnabledChange === 'function') {
-        return ytgame.system.onAudioEnabledChange((enabled) => {
+        const inEnv = this.isInPlayablesEnv();
+        let inInitialSync = true;
+        const unsub = ytgame.system.onAudioEnabledChange((enabled) => {
+          // Outside YouTube Playables, the official game_api/v1 stub synchronously replays
+          // an initial false audio event on subscribe even though isAudioEnabled() is true.
+          if (inInitialSync && !inEnv && !enabled && this.isAudioEnabled()) {
+            inInitialSync = false;
+            return;
+          }
+          inInitialSync = false;
           callback(Boolean(enabled));
         });
+        inInitialSync = false;
+        return unsub;
       }
     } catch {
       this.logWarning();
