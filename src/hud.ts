@@ -248,6 +248,7 @@ export class HudController {
       onCycleRadio: () => RadioStationId;
       onSkipHeliIntro: () => void;
       onToggleTilt: () => Promise<boolean>;
+      isTiltSupported: () => boolean;
     }
   ) {
     this.onSelectLevelCb = callbacks.onSelectLevel;
@@ -543,6 +544,7 @@ export class HudController {
     this.hudRadioPill?.addEventListener('click', onRadioClick);
     this.titleRadioPill?.addEventListener('click', onRadioClick);
     this.heliIntroOverlay?.addEventListener('click', onSkipHeliIntroClick);
+    this.btnTilt.classList.toggle('hidden', !callbacks.isTiltSupported());
     this.btnTilt.addEventListener('click', onTiltClick);
 
     // Quick weather chips directly on the title screen
@@ -914,6 +916,9 @@ export class HudController {
     }
     this.btnMute.textContent = snap.isMuted ? 'OFF' : 'SFX';
     this.btnMute.classList.toggle('active', !snap.isMuted);
+    if (snap.inPlayablesEnv) {
+      this.btnTilt.classList.add('hidden');
+    }
     this.currentLevel = snap.level;
     this.currentWeather = snap.weather;
     this.syncTitleWeatherChips();

@@ -2316,7 +2316,6 @@ export class SnowSummitGame {
 
   public start(): void {
     if (this.disposed) return;
-    this.timer.connect(document);
     if (!this.contextLost) {
       this.composer.render();
       if (!this.firstFrameRendered) {

@@ -1,4 +1,5 @@
 import { GrabType } from './types';
+import { ytPlayables } from './ytPlayables';
 
 export interface InputState {
   steerX: number; // -1..1 (carve on ground, spin in air)
@@ -37,6 +38,7 @@ export class InputManager {
   private tiltSteer = 0;
   private tiltFlip = 0;
   private baseBeta: number | null = null;
+  private orientationAttached = false;
 
   private canvas: HTMLCanvasElement;
   private actionBtn: HTMLButtonElement;
@@ -156,7 +158,6 @@ export class InputManager {
     this.canvas.addEventListener('pointermove', this.boundPointerMove);
     this.canvas.addEventListener('pointerup', this.boundPointerUp);
     this.canvas.addEventListener('pointercancel', this.boundPointerUp);
-    window.addEventListener('deviceorientation', this.boundOrientation);
 
     // Thumb POP/GRAB button
     this.boundActionDown = (e: Event) => {
@@ -214,12 +215,40 @@ export class InputManager {
     }
   }
 
+  public isTiltSupported(): boolean {
+    if (ytPlayables.isInPlayablesEnv()) return false;
+    if (typeof DeviceOrientationEvent === 'undefined') return false;
+    const doc = document as unknown as {
+      permissionsPolicy?: { allowsFeature?: (name: string) => boolean };
+      featurePolicy?: { allowsFeature?: (name: string) => boolean };
+    };
+    try {
+      if (doc.permissionsPolicy?.allowsFeature && !doc.permissionsPolicy.allowsFeature('accelerometer')) {
+        return false;
+      }
+      if (doc.featurePolicy?.allowsFeature && !doc.featurePolicy.allowsFeature('accelerometer')) {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+    return true;
+  }
+
   public async toggleTilt(): Promise<boolean> {
     this.onUserGesture();
     if (this.tiltEnabled) {
       this.tiltEnabled = false;
       this.tiltSteer = 0;
       this.tiltFlip = 0;
+      if (this.orientationAttached) {
+        window.removeEventListener('deviceorientation', this.boundOrientation);
+        this.orientationAttached = false;
+      }
+      return false;
+    }
+
+    if (!this.isTiltSupported()) {
       return false;
     }
 
@@ -236,6 +265,10 @@ export class InputManager {
     }
     this.baseBeta = null;
     this.tiltEnabled = true;
+    if (!this.orientationAttached) {
+      window.addEventListener('deviceorientation', this.boundOrientation);
+      this.orientationAttached = true;
+    }
     return true;
   }
 
@@ -419,7 +452,10 @@ export class InputManager {
     this.canvas.removeEventListener('pointermove', this.boundPointerMove);
     this.canvas.removeEventListener('pointerup', this.boundPointerUp);
     this.canvas.removeEventListener('pointercancel', this.boundPointerUp);
-    window.removeEventListener('deviceorientation', this.boundOrientation);
+    if (this.orientationAttached) {
+      window.removeEventListener('deviceorientation', this.boundOrientation);
+      this.orientationAttached = false;
+    }
     this.actionBtn.removeEventListener('pointerdown', this.boundActionDown);
     window.removeEventListener('pointerup', this.boundActionUp);
     window.removeEventListener('pointercancel', this.boundActionUp);

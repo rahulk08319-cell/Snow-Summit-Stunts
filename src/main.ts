@@ -59,7 +59,7 @@ async function boot(): Promise<void> {
   setFallbackVisible(false);
 
   try {
-    await document.fonts.ready;
+    await Promise.race([document.fonts.ready, delay(350)]);
   } catch {
     // Continue even if font readiness fails
   }
@@ -113,6 +113,7 @@ async function boot(): Promise<void> {
     onCycleRadio: () => game.cycleRadioStation(),
     onSkipHeliIntro: () => game.skipHeliIntro(),
     onToggleTilt: () => game.input.toggleTilt(),
+    isTiltSupported: () => game.input.isTiltSupported(),
   });
 
   if (!unloadRegistered) {
