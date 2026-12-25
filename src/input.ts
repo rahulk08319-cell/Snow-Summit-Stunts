@@ -218,21 +218,16 @@ export class InputManager {
   public isTiltSupported(): boolean {
     if (ytPlayables.isInPlayablesEnv()) return false;
     if (typeof DeviceOrientationEvent === 'undefined') return false;
-    const doc = document as unknown as {
-      permissionsPolicy?: { allowsFeature?: (name: string) => boolean };
-      featurePolicy?: { allowsFeature?: (name: string) => boolean };
-    };
     try {
-      if (doc.permissionsPolicy?.allowsFeature && !doc.permissionsPolicy.allowsFeature('accelerometer')) {
-        return false;
-      }
-      if (doc.featurePolicy?.allowsFeature && !doc.featurePolicy.allowsFeature('accelerometer')) {
-        return false;
-      }
+      // Never touch accelerometer/Permissions-Policy probing inside embedded iframes.
+      if (window.self !== window.top) return false;
     } catch {
       return false;
     }
-    return true;
+    return (
+      'ontouchstart' in window ||
+      (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
+    );
   }
 
   public async toggleTilt(): Promise<boolean> {

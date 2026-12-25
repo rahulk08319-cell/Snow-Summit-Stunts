@@ -1424,8 +1424,74 @@ export class SnowSummitGame {
     });
   }
 
+  private async decodeGlbImageBlob(blob: Blob): Promise<ImageBitmap | HTMLImageElement> {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        return await createImageBitmap(blob, {
+          premultiplyAlpha: 'none',
+          colorSpaceConversion: 'none',
+        });
+      } catch {
+        // Fall through to data URI <img> decoding if createImageBitmap rejects in a restricted WebView.
+      }
+    }
+    return new Promise<HTMLImageElement>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Failed to decode glTF image data URI'));
+        img.src = String(reader.result);
+      };
+      reader.onerror = () => reject(reader.error || new Error('Failed to read glTF image blob'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
   private async loadModels(): Promise<void> {
     const loader = new GLTFLoader();
+    // Decode embedded GLB bufferView textures directly in memory without creating/fetching blob: URLs,
+    // which can fail or abort under sandboxed cross-origin iframe CSP/Test Suite reloads.
+    loader.register((rawParser) => {
+      const parser = rawParser as unknown as {
+        json?: {
+          images?: Array<{
+            bufferView?: number;
+            mimeType?: string;
+            extras?: unknown;
+          }>;
+        };
+        sourceCache: Record<number, Promise<THREE.Texture>>;
+        getDependency: (type: 'bufferView', index: number) => Promise<ArrayBuffer>;
+        loadImageSource: (sourceIndex: number, texLoader: unknown) => Promise<THREE.Texture>;
+      };
+      const origLoadImageSource = parser.loadImageSource.bind(parser);
+      parser.loadImageSource = (sourceIndex: number, texLoader: unknown): Promise<THREE.Texture> => {
+        const sourceDef = parser.json?.images?.[sourceIndex];
+        if (!sourceDef || sourceDef.bufferView === undefined) {
+          return origLoadImageSource(sourceIndex, texLoader);
+        }
+        if (parser.sourceCache[sourceIndex] !== undefined) {
+          return parser.sourceCache[sourceIndex].then((texture) => texture.clone());
+        }
+        const bufferViewIndex = sourceDef.bufferView;
+        const mimeType = sourceDef.mimeType || 'image/png';
+        const promise = parser.getDependency('bufferView', bufferViewIndex).then(async (bufferView) => {
+          const blob = new Blob([bufferView], { type: mimeType });
+          const image = await this.decodeGlbImageBlob(blob);
+          const texture = new THREE.Texture(image);
+          texture.needsUpdate = true;
+          if (typeof sourceDef.extras === 'object' && sourceDef.extras !== null) {
+            texture.userData = { ...(sourceDef.extras as Record<string, unknown>) };
+          }
+          texture.userData.mimeType = mimeType;
+          return texture;
+        });
+        parser.sourceCache[sourceIndex] = promise;
+        return promise;
+      };
+      return { name: 'SNOW_DIRECT_BUFFER_IMAGE' };
+    });
     const loadOne = (url: string) =>
       new Promise<THREE.Group | null>((resolve) => {
         loader.load(
