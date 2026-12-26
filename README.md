@@ -8,6 +8,9 @@
 <a href="https://rahulk08319-cell.github.io/Snow-Summit-Stunts/">
   <img src="https://img.shields.io/badge/▶%20PLAY%20LIVE-GitHub%20Pages-22d3ee?style=for-the-badge&logo=githubpages&logoColor=07192c&labelColor=07192c" alt="Play Live on GitHub Pages" />
 </a>
+<a href="https://developers.google.com/youtube/gaming/playables/test_suite">
+  <img src="https://img.shields.io/badge/Playables%20Test%20Suite-6%2F6%20MUST%20Passing-2ee59d?style=for-the-badge&logo=youtube&logoColor=white&labelColor=07192c" alt="Playables Test Suite 6/6 MUST Passing" />
+</a>
 <a href="https://developers.google.com/youtube/gaming/playables">
   <img src="https://img.shields.io/badge/YouTube%20Playables-SDK%20v1-ff0033?style=for-the-badge&logo=youtube&logoColor=white&labelColor=18181b" alt="YouTube Playables SDK v1" />
 </a>
@@ -24,6 +27,7 @@
 
 <p>
   <a href="https://rahulk08319-cell.github.io/Snow-Summit-Stunts/">🎮 <strong>Play Live Demo</strong></a> •
+  <a href="#-live-screenshots">📸 <strong>Screenshots</strong></a> •
   <a href="#-features">✨ <strong>Features</strong></a> •
   <a href="#-game-modes">🏔️ <strong>Game Modes</strong></a> •
   <a href="#-alpine-zones--weather">🌄 <strong>Zones &amp; Weather</strong></a> •
@@ -32,6 +36,31 @@
   <a href="#-local-development">🛠️ <strong>Build &amp; CSP</strong></a>
 </p>
 
+</div>
+
+---
+
+## 📸 Live Screenshots
+
+<div align="center">
+  <table>
+    <tr>
+      <th width="27%">📱 Mobile Title &amp; Modes</th>
+      <th width="27%">🏂 Downhill Big Air</th>
+      <th width="46%">🖥️ Desktop 16:9 Widescreen</th>
+    </tr>
+    <tr>
+      <td align="center" valign="middle">
+        <img src="docs/preview-title.png" alt="Snow Summit Stunts Title Screen & Mode Selector" width="100%" />
+      </td>
+      <td align="center" valign="middle">
+        <img src="docs/preview-gameplay.png" alt="Snow Summit Stunts 3D Downhill Gameplay" width="100%" />
+      </td>
+      <td align="center" valign="middle">
+        <img src="docs/preview-landscape.png" alt="Snow Summit Stunts Desktop 16:9 Viewport" width="100%" />
+      </td>
+    </tr>
+  </table>
 </div>
 
 ---
@@ -173,7 +202,10 @@ Snow_Summit_Stunts/
 │   ├── models/              # GLB models (snowboarder, pine, rock, gate, log jam, mound, heli, nitro)
 │   └── textures/            # Snow & alpine rock albedo/normal/roughness PBR maps
 ├── docs/
-│   └── readme-banner.svg    # Custom vector hero banner for GitHub README
+│   ├── readme-banner.svg    # Custom vector hero banner for GitHub README
+│   ├── preview-title.png    # Portrait title & mode selector capture
+│   ├── preview-gameplay.png # Portrait 3D downhill stunt gate capture
+│   └── preview-landscape.png# Desktop 16:9 viewport capture
 ├── src/
 │   ├── main.ts              # Boot orchestration & WebGL fallback lifecycle
 │   ├── game.ts              # Core 3D physics, 6 modes, camera cuts, SDK lifecycle & ads
@@ -220,13 +252,19 @@ npm run build
 npx http-server . -p 8080 -c-1
 ```
 
-### Testing with Playables CSP Header
+### Testing with YouTube Playables Test Suite & CSP
 
-Override the `Content-Security-Policy` response header on `index.html` in Chrome DevTools Local Overrides with:
+1. Open the official **[YouTube Playables Test Suite](https://developers.google.com/youtube/gaming/playables/test_suite)** and load:
+   ```text
+   https://rahulk08319-cell.github.io/Snow-Summit-Stunts/
+   ```
+2. For local Chrome DevTools testing, override the `Content-Security-Policy` response header on `index.html` using Local Overrides with:
 
 ```text
 default-src 'none'; script-src 'report-sample' 'self' 'unsafe-eval' 'unsafe-inline' blob: https://www.youtube.com/game_api/v0 https://www.youtube.com/game_api/v0/ https://www.youtube.com/game_api/v1 https://www.youtube.com/game_api/v1/; object-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data: https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' blob: data:; sandbox allow-pointer-lock allow-same-origin allow-scripts; base-uri 'self'; manifest-src 'self'; worker-src 'self' blob:
 ```
+
+3. To package a clean Playables portal upload `.zip` (`index.html` at archive root, excluding `node_modules/`, `.git/`, and `docs/`), verify `npm run typecheck && npm run build` exits cleanly before archiving.
 
 ---
 
